@@ -1,12 +1,14 @@
-import { BufferAttribute, Mesh } from 'three';
+import { TextureAtlas } from '@n3rdw1z4rd/core/three';
+import { BufferAttribute, Mesh, type Material } from 'three';
 import { xyz2key } from './utils';
-import { TextureAtlas } from '../core';
 import { vec3 } from 'gl-matrix';
 
 export interface VoxelMeshParams {
     size?: number,
     height?: number,
-    material: TextureAtlas,
+    atlas: TextureAtlas,
+    /** default atlas.createMaterial(); pass one to share it between meshes */
+    material?: Material,
     inverted?: boolean,
 }
 
@@ -14,6 +16,7 @@ export class VoxelMesh extends Mesh {
     public readonly size: number;
     public readonly height: number;
     public readonly inverted: boolean;
+    public readonly atlas: TextureAtlas;
 
     private _voxels: Map<string, number>;
 
@@ -24,7 +27,8 @@ export class VoxelMesh extends Mesh {
         this.height = Math.floor(params.height ?? this.size);
         this.inverted = (params.inverted === true);
 
-        this.material = params.material;
+        this.atlas = params.atlas;
+        this.material = params.material ?? params.atlas.createMaterial();
 
         this._voxels = new Map<string, number>();
     }
@@ -84,7 +88,7 @@ export class VoxelMesh extends Mesh {
                                             normals.push(-nx, -ny, -nz);
                                         }
 
-                                        uvs.push(...(this.material as TextureAtlas).getUv(voxel, ux, uy));
+                                        uvs.push(...this.atlas.getUV(voxel, ux, uy));
                                     });
 
                                     if (!this.inverted) {

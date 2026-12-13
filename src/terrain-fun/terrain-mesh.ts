@@ -1,9 +1,11 @@
-import { TextureAtlas } from '../core';
+import type { TextureAtlas } from '@n3rdw1z4rd/core/three';
 import { BufferGeometry, Float32BufferAttribute, Material, Mesh } from 'three';
 
 export class TerrainMesh extends Mesh {
     public readonly size: number;
     public readonly segments: number;
+    /** maps tiles onto the terrain; without one the mesh has no uvs */
+    public readonly atlas?: TextureAtlas;
 
     public minColor: number = 0.01;
 
@@ -11,12 +13,14 @@ export class TerrainMesh extends Mesh {
         size: number = 1,
         segments: number = 1,
         material: Material,
+        atlas?: TextureAtlas,
     ) {
         super();
 
         this.size = Math.max(Math.abs(size), 1);
         this.segments = Math.max(Math.abs(segments), 1);
         this.material = material;
+        this.atlas = atlas;
 
         this.createGeometry();
     }
@@ -26,11 +30,6 @@ export class TerrainMesh extends Mesh {
         textureIndices?: (xSeg: number, zSeg: number) => number,
     ) {
         // CREDIT: https://github.com/mrdoob/three.js/blob/master/examples/webgl_buffergeometry_indexed.html
-
-        if (!(this.material instanceof TextureAtlas)) {
-            console.warn("TerrainMesh requires a TextureAtlas material to map textures.");
-            return;
-        }
 
         const indices = [];
         const vertices = [];
@@ -52,11 +51,11 @@ export class TerrainMesh extends Mesh {
                 normals.push(0, 1, 0);
                 colors.push(c, c, c);
 
-                if (textureIndices) {
+                if (this.atlas) {
+                    const textureIndex = textureIndices ? textureIndices(xSeg, zSeg) : 0;
+                    const [u, v] = this.atlas.getUV(textureIndex, xSeg % 2, zSeg % 2);
+                    uvs.push(u, v);
                 }
-                const textureIndex = textureIndices ? textureIndices(xSeg, zSeg) : 0;
-                const [u, v] = this.material.getUv(textureIndex, xSeg % 2, zSeg % 2);
-                uvs.push(u, v);
             }
         }
 
@@ -78,9 +77,7 @@ export class TerrainMesh extends Mesh {
         geometry.setAttribute('normal', new Float32BufferAttribute(normals, 3));
         geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
 
-        if (textureIndices) {
-        }
-        geometry.setAttribute('uv', new Float32BufferAttribute(uvs, 2));
+        if (uvs.length) geometry.setAttribute('uv', new Float32BufferAttribute(uvs, 2));
 
         this.geometry = geometry;
     }

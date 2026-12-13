@@ -1,34 +1,22 @@
-import { NewChunkFunction, VoxelWorld } from "./voxel-world";
-import { VoxelMesh } from "./voxel-mesh";
-import {
-    FractalParams,
-    log,
-    Noise,
-    TextureAtlas,
-    ThreeJsBoilerPlate,
-} from "../core";
+import { log } from "@n3rdw1z4rd/core";
+import { TextureAtlas } from "@n3rdw1z4rd/core/three";
 import { vec3 } from "gl-matrix";
+import { createBasicScene } from "../common/scene";
 import { CreateLevel } from "./create-level";
+import type { VoxelMesh } from "./voxel-mesh";
+import { type NewChunkFunction, VoxelWorld } from "./voxel-world";
 
 const URL = '/minecraft-atlas.png';
 // const URL = "/flourish-cc-by-nc-sa.png";
 const TEXTURE_WIDTH = 16;
-const FILL_VOXEL = 1;
+// const FILL_VOXEL = 1;
 
-TextureAtlas.CreateFromUrl(
-    URL,
-    TEXTURE_WIDTH,
-    TEXTURE_WIDTH,
-    // { wireframe: true },
-).then((textureAtlas: TextureAtlas) => {
+TextureAtlas.load(URL, { tileWidth: TEXTURE_WIDTH }).then((textureAtlas: TextureAtlas) => {
     log('textureAtlas:', textureAtlas);
 
-    const eng = new ThreeJsBoilerPlate();
-    eng.appendTo(document.getElementById("root")!);
-    eng.setupBasicScene({
+    const { scene, start } = createBasicScene({
         cameraDistance: 10,
-        // gridHelper: false,
-        enableControls: true,
+        // grid: false,
     });
 
     // const fractalParams: FractalParams = {
@@ -49,7 +37,7 @@ TextureAtlas.CreateFromUrl(
     //     const wx = cx + vx;
     //     const wz = cz + vz;
 
-    //     const n = Noise.fractal2d(wx, wz, fractalParams);
+    //     const n = fbm2d(noise2d, wx, wz, fractalParams);
     //     const h = Math.floor(n * this.height);
 
     //     return vy < h ? FILL_VOXEL : 0;
@@ -88,7 +76,7 @@ TextureAtlas.CreateFromUrl(
     const world = new VoxelWorld({
         chunkSize: mapSize,
         chunkHeight: 2,
-        material: textureAtlas,
+        atlas: textureAtlas,
         newChunkFunction,
     });
 
@@ -96,14 +84,14 @@ TextureAtlas.CreateFromUrl(
 
     world.viewDistance = 1;
 
-    eng.scene.add(world);
+    scene.add(world);
 
     world.update([0, 0, 0]);
 
     // const voxelMesh = new VoxelMesh({
     //     size: 3,
     //     height: 1,
-    //     material: textureAtlas,
+    //     atlas: textureAtlas,
     // });
 
     // voxelMesh.set([0, 0, 0], 1);
@@ -112,11 +100,7 @@ TextureAtlas.CreateFromUrl(
     // voxelMesh.set([0, 0, 2], 1);
     // voxelMesh.updateGeometry();
 
-    // eng.scene.add(voxelMesh);
+    // scene.add(voxelMesh);
 
-    eng.clock.run((_dt: number) => {
-        eng.resize();
-        eng.renderer.render(eng.scene, eng.camera);
-        eng.clock.showStats();
-    });
+    start();
 });

@@ -1,15 +1,15 @@
-import { Group } from 'three';
+import { TextureAtlas } from '@n3rdw1z4rd/core/three';
+import { Group, type Material } from 'three';
 import { VoxelMesh } from './voxel-mesh';
 import { xyz2key } from './utils';
 import { vec2, vec3 } from 'gl-matrix';
-import { TextureAtlas } from '../core';
 
 export type NewChunkFunction = (position: vec3) => number;
 
 export interface VoxelWorldParams {
     chunkSize?: number,
     chunkHeight?: number,
-    material: TextureAtlas,
+    atlas: TextureAtlas,
     newChunkFunction?: NewChunkFunction,
 }
 
@@ -18,7 +18,8 @@ export class VoxelWorld extends Group {
     public readonly chunkHeight: number;
 
     private _chunks: Map<string, VoxelMesh>;
-    private _material: TextureAtlas;
+    private _atlas: TextureAtlas;
+    private _material: Material;
 
     public viewDistance: number = 0;
     public newChunkFunction: NewChunkFunction | undefined;
@@ -29,7 +30,8 @@ export class VoxelWorld extends Group {
         this.chunkSize = Math.floor(params.chunkSize ?? 16);
         this.chunkHeight = Math.floor(params.chunkHeight ?? this.chunkSize);
         this.newChunkFunction = params.newChunkFunction;
-        this._material = params.material;;
+        this._atlas = params.atlas;
+        this._material = params.atlas.createMaterial();
 
         this._chunks = new Map();
 
@@ -81,6 +83,7 @@ export class VoxelWorld extends Group {
                     const chunk = new VoxelMesh({
                         size: this.chunkSize,
                         height: this.chunkHeight,
+                        atlas: this._atlas,
                         material: this._material,
                     });
 

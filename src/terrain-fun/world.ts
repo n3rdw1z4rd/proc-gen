@@ -1,12 +1,16 @@
 import { Group, Material, Vector3 } from 'three';
 import { TerrainMesh } from './terrain-mesh';
-import { FractalParams, log, Noise, rng } from '../core';
+import { log, rng } from '@n3rdw1z4rd/core';
+import type { TextureAtlas } from '@n3rdw1z4rd/core/three';
+import type { NoiseFunction2D } from 'simplex-noise';
+import { fbm2d, seededNoise2D, type FractalParams } from '../common/noise';
 
 export class World extends Group {
     public readonly chunkSize: number;
     public readonly chunkResolution: number;
 
     public material: Material;
+    public atlas?: TextureAtlas;
     public viewDistance: number;
     public fractalParams: FractalParams;
 
@@ -14,12 +18,14 @@ export class World extends Group {
 
     // private _viewDistanceMesh: Mesh;
     private _chunks = new Map<string, TerrainMesh>();
+    private _noise: NoiseFunction2D = seededNoise2D();
 
     constructor(
         chunkSize: number,
         chunkResolution: number,
         material: Material,
         fractalParams?: FractalParams,
+        atlas?: TextureAtlas,
     ) {
         super();
 
@@ -27,6 +33,7 @@ export class World extends Group {
         this.chunkResolution = Math.abs(Math.floor(chunkResolution));
 
         this.material = material;
+        this.atlas = atlas;
 
         this.fractalParams = fractalParams ?? {
             octaves: 1,
@@ -108,6 +115,7 @@ export class World extends Group {
                             this.chunkSize,
                             this.chunkResolution,
                             this.material,
+                            this.atlas,
                         );
 
                         chunk.name = chunkName;
@@ -119,13 +127,13 @@ export class World extends Group {
                         );
 
                         chunk.createGeometry(
-                            (x: number, _y: number, z: number) => 0,
-                            // Noise.fractal2d(x + chunk.position.x, z + chunk.position.z, this.fractalParams),
+                            (_x: number, _y: number, _z: number) => 0,
+                            // fbm2d(this._noise, x + chunk.position.x, z + chunk.position.z, this.fractalParams),
                             // (x: number, _y: number, z: number) =>
-                            //     Noise.fractal2d(x + chunk.position.x, z + chunk.position.z, this.fractalParams) * 0.1,
+                            //     fbm2d(this._noise, x + chunk.position.x, z + chunk.position.z, this.fractalParams) * 0.1,
                             (xSeg: number, zSeg: number) => {
                                 log({ xSeg, zSeg });
-                                return rng.nextf < 0.5 ? 0 : 1;//rng.range(10);
+                                return rng.nextFloat() < 0.5 ? 0 : 1;//rng.range(10);
                             },
                         );
 
@@ -143,7 +151,8 @@ export class World extends Group {
         this._chunks.forEach((chunk: TerrainMesh, pos: string) => {
             log('updating chunk:', pos);
 
-            chunk.forEachVertex((x: number, _y: number, z: number) => Noise.fractal2d(
+            chunk.forEachVertex((x: number, _y: number, z: number) => fbm2d(
+                this._noise,
                 chunk.position.x + x,
                 chunk.position.z + z,
                 this.fractalParams,
