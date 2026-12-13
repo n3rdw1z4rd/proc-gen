@@ -1,30 +1,27 @@
-import { Intersection, Mesh, MeshLambertMaterial } from 'three';
+import { TextureAtlas } from '@n3rdw1z4rd/core/three';
+// import { MeshLambertMaterial } from 'three';
 import { World } from './world';
-import { FractalParams, TextureAtlas, ThreeJsBoilerPlate } from '../core';
-import GUI from 'lil-gui';
+import { createBasicScene } from '../common/scene';
+import type { FractalParams } from '../common/noise';
 
 // const URL = '/minecraft-atlas.png';
 const URL = '/flourish-cc-by-nc-sa.png';
 const TEXTURE_WIDTH = 16;
 
-TextureAtlas.CreateFromUrl(
-    URL,
-    TEXTURE_WIDTH,
-    TEXTURE_WIDTH,
-    {
+TextureAtlas.load(URL, { tileWidth: TEXTURE_WIDTH }).then((textureAtlas: TextureAtlas) => {
+    const { scene, start } = createBasicScene({ seed: 42, grid: false });
+
+    const atlasMaterial = textureAtlas.createMaterial({
         // wireframe: true
         vertexColors: true,
-    },
-).then((textureAtlas: TextureAtlas) => {
-    const eng = new ThreeJsBoilerPlate({ seed: 42 });
-    eng.appendTo(document.getElementById('root')!);
-
-    const material = new MeshLambertMaterial({
-        // color: 0x00aa00,
-        flatShading: true,
-        vertexColors: true,
-        // wireframe: true,
     });
+
+    // const material = new MeshLambertMaterial({
+    //     // color: 0x00aa00,
+    //     flatShading: true,
+    //     vertexColors: true,
+    //     // wireframe: true,
+    // });
 
     const fractalParams: FractalParams = {
         octaves: 2,
@@ -35,44 +32,20 @@ TextureAtlas.CreateFromUrl(
     };
 
     // const world = new World(4, 10, material, fractalParams);
-    const world = new World(4, 1, textureAtlas, fractalParams);
-    eng.scene.add(world);
+    const world = new World(4, 1, atlasMaterial, fractalParams, textureAtlas);
+    scene.add(world);
 
-    // let picked: Intersection | null = null;
+    // picking: see pickEntity() in @n3rdw1z4rd/core/three
 
-    // emitter.on('mouse_button_clicked', (ev: KeyValue) => {
-    //     if (ev.button === 0) {
-    //         picked = eng.pick();
-    //         if (picked) {
-    //             log('picked:', picked);
-
-    //             const faceIndex = Math.floor((picked.faceIndex ?? 0) / 2);
-    //             const obj = picked.object as Mesh;
-
-    //             // (obj.geometry as PlaneGeometry).
-
-    //             // var index = Math.floor(intersects[0].faceIndex / 2);
-    //             // cubeGeometry.faces[index].color.setHex(0xff000);
-    //         }
-    //     }
-    // });
-
-    eng.setupBasicScene({ gridHelper: false });
-
-    eng.clock.run((deltaTime: number) => {
-        eng.resize();
-
+    start((deltaTime: number) => {
         world.update(deltaTime);
 
-        eng.renderer.render(eng.scene, eng.camera);
-
-        eng.clock.showStats({
+        return {
             chunkSize: world.chunkSize,
             chunkResolution: world.chunkResolution,
             viewDistance: world.viewDistance,
             stepAmount: world.generateStepAmount,
-            // picked: picked?.object.name ?? null,
-        });
+        };
     });
 
     // const update = () => world.updateNoise(fractalParams);
@@ -84,5 +57,4 @@ TextureAtlas.CreateFromUrl(
     // gui.add(fractalParams, 'frequency', 0.01, 1.0, 0.01).onChange(update);
     // gui.add(fractalParams, 'persistence', 0.0, 10.0, 0.01).onChange(update);
     // gui.add(fractalParams, 'amplitude', 0.1, 10.0, 0.01).onChange(update);
-
 });

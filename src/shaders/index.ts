@@ -1,9 +1,10 @@
 import VertShader from './vertex.glsl?raw';
 import FragShader from './fragment.glsl?raw';
-import { clamp, Clock, CreateProgramInfo, CreateWebGlContext, Input, ResizeWebGlContext } from '../core';
+import { clamp, Clock, CreateProgramInfo, CreateWebGlContext, Input, ResizeWebGlContext, SetUniforms } from '@n3rdw1z4rd/core';
+import { createStats } from '../common/stats';
 
 const gl = CreateWebGlContext();
-document.getElementById('root')!.appendChild(gl.canvas as HTMLCanvasElement);
+document.body.appendChild(gl.canvas as HTMLCanvasElement);
 ResizeWebGlContext(gl);
 
 gl.enable(gl.DEPTH_TEST);
@@ -27,31 +28,36 @@ const buffer = gl.createBuffer();
 gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
 gl.bufferData(gl.ARRAY_BUFFER, quadVertices, gl.STATIC_DRAW);
 
-gl.enableVertexAttribArray(programInfo.attributes['position']);
-gl.vertexAttribPointer(programInfo.attributes['position'], 2, gl.FLOAT, false, 0, 0);
+const positionLocation = programInfo.attributes['position'].location;
+gl.enableVertexAttribArray(positionLocation);
+gl.vertexAttribPointer(positionLocation, 2, gl.FLOAT, false, 0, 0);
 
 const clock = new Clock();
+const stats = createStats();
 
 const cameraPosition: [number, number, number] = [0.0, 0.0, 1.0];
 const lightDirection: [number, number, number] = [0.0, 1.0, 0.0];
 
-const input = new Input();
+const input = Input.instance;
+input.target = gl.canvas as HTMLCanvasElement;
 
-input.on('mouse_wheel', (ev: KeyValue) => {
-    cameraPosition[2] = clamp(cameraPosition[2] + ev.deltaY * clock.deltaTimeSeconds, 1.0, 10.0);
+input.on('mouse_wheel', (ev: WheelEvent) => {
+    cameraPosition[2] = clamp(cameraPosition[2] + ev.deltaY * clock.deltaTime, 1.0, 10.0);
 });
 
-clock.run((_deltaTime: number) => {
+clock.start((_deltaTime: number, elapsedTime: number) => {
     ResizeWebGlContext(gl);
 
     gl.clear(gl.COLOR_BUFFER_BIT);
 
-    gl.uniform2f(programInfo.uniforms['resolution'], gl.canvas.width, gl.canvas.height);
-    gl.uniform3f(programInfo.uniforms['cameraPosition'], ...cameraPosition);
-    gl.uniform3f(programInfo.uniforms['lightDirection'], ...lightDirection);
-    gl.uniform2f(programInfo.uniforms['mousePosition'], ...input.mousePosition as [number, number]);
-    gl.uniform1f(programInfo.uniforms['time'], clock.elapsedTimeSinceStart);
+    SetUniforms(gl, programInfo, {
+        resolution: [gl.canvas.width, gl.canvas.height],
+        cameraPosition,
+        lightDirection,
+        mousePosition: [input.pointerPosition.x, input.pointerPosition.y, 0],
+        time: elapsedTime,
+    });
 
     gl.drawArrays(gl.TRIANGLES, 0, 6);
-    clock.showStats();
+    stats.update({ fps: clock.fps });
 });
