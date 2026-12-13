@@ -15,7 +15,7 @@ document.body.appendChild(renderer.domElement);
 renderer.resize();
 
 const camera = new PerspectiveCamera(75, renderer.aspectRatio, 0.1, 1000);
-camera.position.z = 5;
+camera.position.set(5, 5, 5);
 
 const orbitControls = new OrbitControls(camera, renderer.domElement);
 
